@@ -1,58 +1,152 @@
 (function(){
 "use strict";
-var episodes=[],selected=-1;
+var episodes=[],selected=-1,channels=[],selectedChannel=-1,favorites={},showFavorites=false;
 var $=function(id){return document.getElementById(id);};
-var frame=$("provider"),wrap=$("player-wrap"),status=$("status");
+var frame=$("provider"),wrap=$("player-wrap"),status=$("status"),video=$("iptv-video"),iptvWrap=$("iptv-player-wrap");
 function setStatus(message){status.textContent=message||"";}
-function render(filter){
+function safeStore(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch(e){}}
+function readStore(key,fallback){try{var value=localStorage.getItem(key);return value?JSON.parse(value):fallback;}catch(e){return fallback;}}
+function showView(name){
+ var iptv=name==="iptv";
+ $("episodes-view").classList.toggle("active",!iptv);$("iptv-view").classList.toggle("active",iptv);
+ $("tab-episodes").classList.toggle("active",!iptv);$("tab-iptv").classList.toggle("active",iptv);
+ if(!iptv){try{video.pause();}catch(e){}}
+}
+function renderEpisodes(filter){
  var list=$("episodes");list.innerHTML="";
  episodes.forEach(function(ep,index){
   if(filter&&ep.title.toLowerCase().indexOf(filter.toLowerCase())===-1)return;
-  var button=document.createElement("button");button.className="episode"+(index===selected?" active":"");button.setAttribute("data-index",String(index));
+  var button=document.createElement("button");button.className="episode"+(index===selected?" active":"");
   var number=document.createElement("span");number.className="number";number.textContent=String(ep.number);
   var title=document.createElement("span");title.className="ep-title";title.textContent=ep.title;
-  button.appendChild(number);button.appendChild(title);
-  button.addEventListener("click",function(){play(index);});
-  list.appendChild(button);
+  button.appendChild(number);button.appendChild(title);button.addEventListener("click",function(){playEpisode(index);});list.appendChild(button);
  });
 }
-function play(index){
+function playEpisode(index){
  if(index<0||index>=episodes.length)return;
- selected=index;var ep=episodes[index];
- $("now-title").textContent=ep.title;
+ selected=index;var ep=episodes[index];$("now-title").textContent=ep.title;
  $("previous").disabled=index===0;$("next").disabled=index===episodes.length-1;$("open-provider").disabled=false;
  $("open-provider").onclick=function(){window.open(ep.providerUrl,"_blank");};
  frame.src=ep.providerUrl;wrap.classList.add("active");
- setStatus("Opened provider player for "+ep.title+". If the host blocks embedding, use OPEN PLAYER PAGE.");
- render($("search").value);
+ setStatus("Opened provider player for "+ep.title+". If embedding is blocked, open the player page.");
+ renderEpisodes($("search").value);
 }
-function move(delta){var next=selected+delta;if(next>=0&&next<episodes.length)play(next);}
-function toggleFullscreen(){
- if(wrap.classList.contains("fullscreen")){wrap.classList.remove("fullscreen");return;}
- wrap.classList.add("fullscreen");
- var request=wrap.requestFullscreen||wrap.webkitRequestFullscreen;
- if(request){try{var result=request.call(wrap);if(result&&result.catch)result.catch(function(){});}catch(e){}}
+function moveEpisode(delta){var next=selected+delta;if(next>=0&&next<episodes.length)playEpisode(next);}
+function toggleFullscreen(element){
+ if(element.classList.contains("fullscreen")){element.classList.remove("fullscreen");return;}
+ element.classList.add("fullscreen");
+ var request=element.requestFullscreen||element.webkitRequestFullscreen;
+ if(request){try{var result=request.call(element);if(result&&result.catch)result.catch(function(){});}catch(e){}}
 }
 function back(){
  if(wrap.classList.contains("fullscreen")){wrap.classList.remove("fullscreen");return;}
- if(wrap.classList.contains("active")){frame.src="about:blank";wrap.classList.remove("active");selected=-1;$("now-title").textContent="Select an episode";$("previous").disabled=true;$("next").disabled=true;$("open-provider").disabled=true;render($("search").value);return;}
- if(window.webOS&&window.webOS.platformBack){window.webOS.platformBack();}else if(window.history.length>1){window.history.back();}
+ if(iptvWrap.classList.contains("fullscreen")){iptvWrap.classList.remove("fullscreen");return;}
+ if($("iptv-view").classList.contains("active")){showView("episodes");return;}
+ if(wrap.classList.contains("active")){frame.src="about:blank";wrap.classList.remove("active");selected=-1;$("now-title").textContent="Select an episode";$("previous").disabled=true;$("next").disabled=true;$("open-provider").disabled=true;renderEpisodes($("search").value);return;}
+ if(window.webOS&&window.webOS.platformBack)window.webOS.platformBack();
+ else if(window.history.length>1)window.history.back();
 }
-$("previous").addEventListener("click",function(){move(-1);});
-$("next").addEventListener("click",function(){move(1);});
-$("fullscreen").addEventListener("click",toggleFullscreen);
+function renderChannels(){
+ var list=$("channel-list"),search=$("channel-search").value.toLowerCase(),group=$("group-filter").value;
+ list.innerHTML="";
+ var shown=0;
+ channels.forEach(function(ch,index){
+  if(showFavorites&&!favorites[ch.url])return;
+  if(group&&ch.group!==group)return;
+  if(search&&ch.name.toLowerCase().indexOf(search)===-1)return;
+  shown++;
+  var button=document.createElement("button");button.className="channel"+(index===selectedChannel?" active":"");
+  if(ch.logo){var img=document.createElement("img");img.className="channel-logo";img.src=ch.logo;img.alt="";img.onerror=function(){this.style.display="none";};button.appendChild(img);}
+  var info=document.createElement("span");info.style.minWidth="0";info.style.flex="1";
+  var name=document.createElement("span");name.className="channel-name";name.textContent=ch.name;
+  var cat=document.createElement("span");cat.className="channel-group";cat.textContent=ch.group||"Other";
+  info.appendChild(name);info.appendChild(cat);button.appendChild(info);
+  var star=document.createElement("span");star.textContent=favorites[ch.url]?"★":"☆";star.style.color="#e6bd70";button.appendChild(star);
+  button.addEventListener("click",function(){playChannel(index);});list.appendChild(button);
+ });
+ $("channel-count").textContent=shown+" / "+channels.length+" CHANNELS";
+ if(!shown){var empty=document.createElement("p");empty.className="empty";empty.textContent=channels.length?"No channels match this filter.":"Import an M3U playlist to start watching.";list.appendChild(empty);}
+}
+function refreshGroups(){
+ var select=$("group-filter"),current=select.value,groups={};
+ channels.forEach(function(ch){groups[ch.group||"Other"]=true;});
+ select.innerHTML='<option value="">All groups</option>';
+ Object.keys(groups).sort().forEach(function(group){var option=document.createElement("option");option.value=group;option.textContent=group;select.appendChild(option);});
+ select.value=groups[current]?current:"";
+}
+function importText(text){
+ var parsed=window.AshikaIptvCore.parseM3U(text);
+ if(!parsed.length){$("iptv-status").textContent="No valid HTTP/HTTPS channel entries found. Check the M3U playlist.";return false;}
+ channels=parsed;selectedChannel=-1;showFavorites=false;
+ $("show-all").classList.add("selected");$("show-favs").classList.remove("selected");
+ refreshGroups();renderChannels();$("iptv-status").textContent="Loaded "+channels.length+" channels. Select a channel to play.";
+ safeStore("ashika.iptv.channels",channels);$("playlist-text").value=text;
+ return true;
+}
+function playChannel(index){
+ if(index<0||index>=channels.length)return;
+ var ch=channels[index],url=ch.url;
+ if(/\.ts(?:$|[?#])/i.test(url)||/^udp:/i.test(url)){
+  $("iptv-status").textContent="This stream format is not supported by the LG native player. Use an HLS .m3u8 URL.";return;
+ }
+ selectedChannel=index;$("channel-title").textContent=ch.name;$("channel-subtitle").textContent=ch.group||"Live channel";
+ video.pause();video.removeAttribute("src");video.load();video.src=url;iptvWrap.classList.add("playing");
+ $("iptv-status").textContent="Loading "+ch.name+"…";
+ try{var result=video.play();if(result&&result.catch)result.catch(function(){ $("iptv-status").textContent="Playback could not start. Press Play on the TV remote or check the stream URL.";});}catch(e){$("iptv-status").textContent="Playback could not start. Check the stream URL and format.";}
+ renderChannels();
+}
+function loadPlaylistUrl(){
+ var url=$("playlist-url").value.trim();if(!/^https?:\/\//i.test(url)){$("iptv-status").textContent="Enter a valid HTTP or HTTPS playlist URL.";return;}
+ $("iptv-status").textContent="Downloading playlist…";
+ fetch(url).then(function(response){if(!response.ok)throw new Error("HTTP "+response.status);return response.text();}).then(function(text){importText(text);}).catch(function(error){$("iptv-status").textContent="Could not fetch playlist ("+error.message+"). The server may block CORS; paste the M3U text instead.";});
+}
+function channelMove(delta){
+ if(!channels.length)return;var index=selectedChannel<0?0:selectedChannel+delta;
+ if(index<0)index=0;if(index>=channels.length)index=channels.length-1;playChannel(index);
+}
+video.addEventListener("error",function(){
+ if(selectedChannel>=0)$("iptv-status").textContent="Stream error. This TV supports HLS and compatible media, not raw TS/UDP. Check URL, codec, CORS and provider access.";
+});
+video.addEventListener("playing",function(){$("iptv-status").textContent="Playing: "+(channels[selectedChannel]?channels[selectedChannel].name:"channel");});
+video.addEventListener("waiting",function(){$("iptv-status").textContent="Buffering…";});
+$("tab-episodes").addEventListener("click",function(){showView("episodes");});
+$("tab-iptv").addEventListener("click",function(){showView("iptv");});
+$("previous").addEventListener("click",function(){moveEpisode(-1);});
+$("next").addEventListener("click",function(){moveEpisode(1);});
+$("fullscreen").addEventListener("click",function(){toggleFullscreen(wrap);});
+$("iptv-fullscreen").addEventListener("click",function(){toggleFullscreen(iptvWrap);});
 $("back-list").addEventListener("click",back);
-$("search").addEventListener("input",function(){render(this.value);});
+$("search").addEventListener("input",function(){renderEpisodes(this.value);});
+$("channel-search").addEventListener("input",renderChannels);
+$("group-filter").addEventListener("change",renderChannels);
+$("show-all").addEventListener("click",function(){showFavorites=false;$("show-all").classList.add("selected");$("show-favs").classList.remove("selected");renderChannels();});
+$("show-favs").addEventListener("click",function(){showFavorites=true;$("show-favs").classList.add("selected");$("show-all").classList.remove("selected");renderChannels();});
+$("load-url").addEventListener("click",loadPlaylistUrl);
+$("import-m3u").addEventListener("click",function(){importText($("playlist-text").value);});
+$("save-m3u").addEventListener("click",function(){safeStore("ashika.iptv.channels",channels);safeStore("ashika.iptv.favorites",favorites);$("iptv-status").textContent="Playlist and favourites saved on this TV.";});
+$("clear-m3u").addEventListener("click",function(){
+ channels=[];selectedChannel=-1;video.pause();video.removeAttribute("src");video.load();iptvWrap.classList.remove("playing");
+ $("channel-title").textContent="IPTV Player";$("channel-subtitle").textContent="Load your own M3U or M3U8 playlist.";
+ $("playlist-text").value="";safeStore("ashika.iptv.channels",[]);refreshGroups();renderChannels();$("iptv-status").textContent="Playlist cleared.";
+});
 document.addEventListener("keydown",function(event){
  var key=event.keyCode||event.which;
  if(key===461||key===27||event.key==="Escape"){event.preventDefault();back();return;}
- if(event.target&&(/INPUT|TEXTAREA/.test(event.target.tagName)))return;
- if(key===37&&selected>0){event.preventDefault();move(-1);}
- if(key===39&&selected>=0&&selected<episodes.length-1){event.preventDefault();move(1);}
+ if(event.target&&(/INPUT|TEXTAREA|SELECT/.test(event.target.tagName)))return;
+ if($("iptv-view").classList.contains("active")){
+  if(key===38){event.preventDefault();channelMove(-1);}
+  if(key===40){event.preventDefault();channelMove(1);}
+ }else{
+  if(key===37&&selected>0){event.preventDefault();moveEpisode(-1);}
+  if(key===39&&selected>=0&&selected<episodes.length-1){event.preventDefault();moveEpisode(1);}
+ }
 });
-document.addEventListener("fullscreenchange",function(){if(!document.fullscreenElement)wrap.classList.remove("fullscreen");});
+document.addEventListener("fullscreenchange",function(){if(!document.fullscreenElement){wrap.classList.remove("fullscreen");iptvWrap.classList.remove("fullscreen");}});
 fetch("episodes.json").then(function(response){if(!response.ok)throw new Error("HTTP "+response.status);return response.json();}).then(function(data){
  if(!Array.isArray(data)||data.length!==30)throw new Error("Episode list must contain 30 entries");
- episodes=data;$("count").textContent=episodes.length+" EPISODES";render("");if(episodes.length)$("episodes").firstChild.focus();
+ episodes=data;$("count").textContent=episodes.length+" EPISODES";renderEpisodes("");if(episodes.length)$("episodes").firstChild.focus();
 }).catch(function(error){setStatus("Could not load episode list: "+error.message);});
+favorites=readStore("ashika.iptv.favorites",{});
+var saved=readStore("ashika.iptv.channels",[]);
+if(Array.isArray(saved)&&saved.length){channels=saved;refreshGroups();renderChannels();$("iptv-status").textContent="Restored "+channels.length+" saved channels.";}
 })();
