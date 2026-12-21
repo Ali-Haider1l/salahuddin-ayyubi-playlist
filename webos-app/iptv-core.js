@@ -9,7 +9,7 @@
  }
  function parseM3U(text){
   if(typeof text!=="string")throw new TypeError("Playlist must be text");
-  var lines=text.replace(/^\\uFEFF/,"").split(/\\r?\\n/),pending=null,items=[];
+  var lines=text.replace(/^\uFEFF/,"").split(/\r?\n/),pending=null,items=[];
   for(var i=0;i<lines.length;i++){
    var line=lines[i].trim();if(!line)continue;
    if(line.indexOf("#EXTINF:")===0){
@@ -20,7 +20,7 @@
    }
    if(line.charAt(0)==="#")continue;
    if(pending){
-    if(/^https?:\\/\\//i.test(line)){
+    if(/^https?:\/\//i.test(line)){
      items.push({id:String(items.length+1),name:pending.name,group:pending.group,logo:pending.logo,tvgId:pending.tvgId,url:line});
     }
     pending=null;
