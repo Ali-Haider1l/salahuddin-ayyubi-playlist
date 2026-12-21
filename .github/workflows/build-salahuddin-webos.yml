@@ -22,6 +22,7 @@ jobs:
         run: |
           node --check webos-app/app.js
           node --check webos-app/iptv-core.js
+          node --check scripts/refresh-hls.mjs
           node scripts/validate-webos.mjs
           node scripts/test-iptv.mjs
           node -e "JSON.parse(require('fs').readFileSync('webos-app/appinfo.json','utf8'))"
