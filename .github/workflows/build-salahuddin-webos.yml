@@ -20,7 +20,9 @@ jobs:
       - name: Validate source
         run: |
           node --check webos-app/app.js
+          node --check webos-app/iptv-core.js
           node scripts/validate-webos.mjs
+          node scripts/test-iptv.mjs
           node -e "JSON.parse(require('fs').readFileSync('webos-app/appinfo.json','utf8'))"
       - name: Install packaging tools
         run: |
