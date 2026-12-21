@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+const require=createRequire(import.meta.url);
+const core=require("../webos-app/iptv-core.js");
+const sample="#EXTM3U\n#EXTINF:-1 tvg-id=\"news.one\" tvg-name=\"News One\" tvg-logo=\"https://cdn.example/logo.png\" group-title=\"News\",News One HD\nhttps://cdn.example/live/news/index.m3u8\n#EXTINF:-1 group-title=\"Sports\",Sports 1\nhttps://cdn.example/sports.m3u8\n#EXTVLCOPT:http-user-agent=Test\n#EXTINF:-1,Ignored without URL";
+const items=core.parseM3U(sample);
+assert.equal(items.length,2);
+assert.equal(items[0].name,"News One HD");
+assert.equal(items[0].group,"News");
+assert.equal(items[0].logo,"https://cdn.example/logo.png");
+assert.equal(items[0].url,"https://cdn.example/live/news/index.m3u8");
+assert.equal(items[1].group,"Sports");
+assert.equal(core.parseM3U("#EXTM3U\n#EXTINF:-1,Invalid\nfile:///etc/passwd").length,0);
+assert.equal(core.parseM3U("#EXTM3U\n#EXTINF:-1,Only title").length,0);
+assert.equal(core.parseM3U("#EXTM3U").length,0);
+console.log("PASS: M3U parser handles metadata, groups, missing URLs and rejects non-HTTP URLs");
