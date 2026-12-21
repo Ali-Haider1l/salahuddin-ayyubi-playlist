@@ -108,10 +108,32 @@ function loadPlaylistUrl(){
  $("iptv-status").textContent="Downloading playlist…";
  fetch(url).then(function(response){if(!response.ok)throw new Error("HTTP "+response.status);return response.text();}).then(function(text){importText(text);}).catch(function(error){$("iptv-status").textContent="Could not fetch playlist ("+error.message+"). The server may block CORS; paste the M3U text instead.";});
 }
+function formatTime(seconds){
+ if(!isFinite(seconds)||seconds<0)return "0:00";
+ var s=Math.floor(seconds),m=Math.floor(s/60);return m+":"+String(s%60).padStart(2,"0");
+}
+function bindMediaControls(prefix,media,container){
+ var play=$(prefix+"-play"),seek=$(prefix+"-seek"),time=$(prefix+"-time");
+ function update(){
+  var duration=media.duration||0,current=media.currentTime||0;
+  time.textContent=formatTime(current)+" / "+formatTime(duration);
+  if(!seek.matches(":active"))seek.value=duration?String(Math.round(current/duration*1000)):"0";
+  play.textContent=media.paused?"▶ PLAY":"Ⅱ PAUSE";
+ }
+ $(prefix+"-rewind").addEventListener("click",function(){try{media.currentTime=Math.max(0,(media.currentTime||0)-10);}catch(e){}});
+ $(prefix+"-forward").addEventListener("click",function(){try{media.currentTime=Math.min(media.duration||Infinity,(media.currentTime||0)+10);}catch(e){}});
+ play.addEventListener("click",function(){if(media.paused){var p=media.play();if(p&&p.catch)p.catch(function(){});}else media.pause();});
+ seek.addEventListener("input",function(){if(media.duration&&isFinite(media.duration))media.currentTime=media.duration*(Number(seek.value)/1000);});
+ ["timeupdate","durationchange","loadedmetadata","play","pause","ended","seeking"].forEach(function(name){media.addEventListener(name,update);});
+ $(prefix+"-fullscreen").addEventListener("click",function(){toggleFullscreen(container);});
+ update();
+}
 function channelMove(delta){
  if(!channels.length)return;var index=selectedChannel<0?0:selectedChannel+delta;
  if(index<0)index=0;if(index>=channels.length)index=channels.length-1;playChannel(index);
 }
+bindMediaControls("episode",episodeVideo,wrap);
+bindMediaControls("iptv",video,iptvWrap);
 video.addEventListener("error",function(){
  if(selectedChannel>=0)$("iptv-status").textContent="Stream error. This TV supports HLS and compatible media, not raw TS/UDP. Check URL, codec, CORS and provider access.";
 });
