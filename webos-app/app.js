@@ -203,7 +203,7 @@ var saved=readStore("ashika.iptv.channels",[]);
 fetch("episodes.json").then(function(response){if(!response.ok)throw new Error("HTTP "+response.status);return response.json();}).then(function(data){
  if(!Array.isArray(data)||data.length!==30)throw new Error("Episode list must contain 30 entries");
  episodes=data;$("count").textContent=episodes.length+" EPISODES";renderEpisodes("");if(episodes.length)$("episodes").firstChild.focus();
- var builtIn=episodes.filter(function(ep){return /^https?:\\/\\//i.test(ep.streamUrl||"");}).map(function(ep){
+ var builtIn=episodes.filter(function(ep){return /^https?:\/\//i.test(ep.streamUrl||"");}).map(function(ep){
   return {id:"salahuddin-"+ep.number,name:ep.title,group:"Salahuddin Ayyubi",logo:"",tvgId:"",url:ep.streamUrl};
  });
  var merged=builtIn.slice(),seen={};builtIn.forEach(function(ch){seen[ch.url]=true;});
