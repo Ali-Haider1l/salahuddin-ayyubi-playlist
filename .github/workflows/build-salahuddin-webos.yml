@@ -1,0 +1,37 @@
+name: Build Salahuddin Ayyubi webOS IPK
+on:
+  push:
+    branches: [main, "fix/**"]
+    paths:
+      - "webos-app/**"
+      - "scripts/validate-webos.mjs"
+      - ".github/workflows/build-salahuddin-webos.yml"
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate source
+        run: |
+          node --check webos-app/app.js
+          node scripts/validate-webos.mjs
+          node -e "JSON.parse(require('fs').readFileSync('webos-app/appinfo.json','utf8'))"
+      - name: Install packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+          npm install --global @webosose/ares-cli
+      - name: Generate TV icon and package
+        run: |
+          convert webos-app/icon.svg -resize 80x80 webos-app/icon.png
+          test -s webos-app/icon.png
+          ares-package --no-minify webos-app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: salahuddin-ayyubi-webos-1.0.1
+          path: "*.ipk"
+          if-no-files-found: error
