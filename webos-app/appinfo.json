@@ -1,0 +1,12 @@
+{
+  "id": "com.ashika.salahuddin",
+  "version": "1.0.1",
+  "vendor": "Ashika",
+  "type": "web",
+  "main": "index.html",
+  "title": "Salahuddin Ayyubi",
+  "resolution": "1920x1080",
+  "requiredMemory": 64,
+  "icon": "icon.png",
+  "requiredACG": []
+}
