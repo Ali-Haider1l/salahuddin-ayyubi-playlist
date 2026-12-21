@@ -176,11 +176,19 @@ episodeVideo.addEventListener("error",function(){if(selected>=0&&episodes[select
 episodeVideo.addEventListener("playing",function(){if(selected>=0&&episodes[selected])setStatus("Playing: "+episodes[selected].title);});
 episodeVideo.addEventListener("waiting",function(){if(selected>=0&&episodes[selected])setStatus("Buffering "+episodes[selected].title+"…");});
 document.addEventListener("fullscreenchange",function(){if(!document.fullscreenElement){wrap.classList.remove("fullscreen");iptvWrap.classList.remove("fullscreen");}});
+favorites=readStore("ashika.iptv.favorites",{});
+var saved=readStore("ashika.iptv.channels",[]);
 fetch("episodes.json").then(function(response){if(!response.ok)throw new Error("HTTP "+response.status);return response.json();}).then(function(data){
  if(!Array.isArray(data)||data.length!==30)throw new Error("Episode list must contain 30 entries");
  episodes=data;$("count").textContent=episodes.length+" EPISODES";renderEpisodes("");if(episodes.length)$("episodes").firstChild.focus();
-}).catch(function(error){setStatus("Could not load episode list: "+error.message);});
-favorites=readStore("ashika.iptv.favorites",{});
-var saved=readStore("ashika.iptv.channels",[]);
-if(Array.isArray(saved)&&saved.length){channels=saved;refreshGroups();renderChannels();$("iptv-status").textContent="Restored "+channels.length+" saved channels.";}
-})();
+ var builtIn=episodes.filter(function(ep){return /^https?:\\/\\//i.test(ep.streamUrl||"");}).map(function(ep){
+  return {id:"salahuddin-"+ep.number,name:ep.title,group:"Salahuddin Ayyubi",logo:"",tvgId:"",url:ep.streamUrl};
+ });
+ var merged=builtIn.slice(),seen={};builtIn.forEach(function(ch){seen[ch.url]=true;});
+ if(Array.isArray(saved))saved.forEach(function(ch){if(ch&&ch.url&&!seen[ch.url]){merged.push(ch);seen[ch.url]=true;}});
+ channels=merged;refreshGroups();renderChannels();
+ var m3u="#EXTM3U\\n"+builtIn.map(function(ch){return '#EXTINF:-1 tvg-name="'+ch.name+'" group-title="Salahuddin Ayyubi",'+ch.name+"\\n"+ch.url;}).join("\\n")+"\\n";
+ $("playlist-text").value=m3u;
+ $("iptv-status").textContent="Built-in Salahuddin Ayyubi playlist loaded: "+builtIn.length+" episodes.";
+ safeStore("ashika.iptv.channels",channels);
+}).catch(function(error){setStatus("Could not load episode list: "+error.message);if(Array.isArray(saved)&&saved.length){channels=saved;refreshGroups();renderChannels();$("iptv-status").textContent="Restored "+channels.length+" saved channels.";}});})();
