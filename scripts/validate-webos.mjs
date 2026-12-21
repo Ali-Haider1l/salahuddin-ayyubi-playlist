@@ -5,7 +5,7 @@ const app=JSON.parse(fs.readFileSync(root+"/appinfo.json","utf8"));
 const episodes=JSON.parse(fs.readFileSync(root+"/episodes.json","utf8"));
 assert.equal(app.id,"com.ashika.salahuddin");
 assert.equal(app.main,"index.html");
-assert.equal(app.version,"1.0.1");
+assert.equal(app.version,"1.1.0");
 assert.equal(episodes.length,30);
 assert.deepEqual(episodes.map(x=>x.number),Array.from({length:30},(_,i)=>i+1));
 for(const ep of episodes){assert.match(ep.providerUrl,/^https:\/\/play\.niazitv\.pk\/play\?data=/);assert.ok(ep.title&&ep.title.length>0);}
