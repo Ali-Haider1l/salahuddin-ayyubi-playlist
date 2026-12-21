@@ -61,7 +61,7 @@ function renderChannels(){
   var name=document.createElement("span");name.className="channel-name";name.textContent=ch.name;
   var cat=document.createElement("span");cat.className="channel-group";cat.textContent=ch.group||"Other";
   info.appendChild(name);info.appendChild(cat);button.appendChild(info);
-  var star=document.createElement("span");star.textContent=favorites[ch.url]?"★":"☆";star.style.color="#e6bd70";button.appendChild(star);
+  var star=document.createElement("span");star.textContent=favorites[ch.url]?"★":"☆";star.style.color="#e6bd70";star.style.padding="8px";star.addEventListener("click",function(event){event.stopPropagation();if(favorites[ch.url])delete favorites[ch.url];else favorites[ch.url]=true;safeStore("ashika.iptv.favorites",favorites);renderChannels();});button.appendChild(star);
   button.addEventListener("click",function(){playChannel(index);});list.appendChild(button);
  });
  $("channel-count").textContent=shown+" / "+channels.length+" CHANNELS";
