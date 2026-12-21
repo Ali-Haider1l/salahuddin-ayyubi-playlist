@@ -2,6 +2,8 @@ name: Build Salahuddin Ayyubi webOS IPK
 on:
   push:
     branches: [main, "fix/**"]
+  pull_request:
+    branches: [main]
     paths:
       - "webos-app/**"
       - "scripts/validate-webos.mjs"
