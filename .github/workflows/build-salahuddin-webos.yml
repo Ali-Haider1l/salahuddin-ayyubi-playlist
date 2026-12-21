@@ -1,4 +1,4 @@
-name: Build Salahuddin Ayyubi webOS IPK
+name: Build Ashika IPTV and Salahuddin webOS IPK
 on:
   push:
     branches: [main, "fix/**"]
@@ -7,6 +7,7 @@ on:
     paths:
       - "webos-app/**"
       - "scripts/validate-webos.mjs"
+      - "scripts/test-iptv.mjs"
       - ".github/workflows/build-salahuddin-webos.yml"
   workflow_dispatch:
 jobs:
@@ -36,6 +37,6 @@ jobs:
           ares-package --no-minify webos-app
       - uses: actions/upload-artifact@v4
         with:
-          name: salahuddin-ayyubi-webos-1.0.1
+          name: ashika-iptv-webos-1.1.0
           path: "*.ipk"
           if-no-files-found: error
