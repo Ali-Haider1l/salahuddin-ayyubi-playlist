@@ -137,17 +137,40 @@ $("clear-m3u").addEventListener("click",function(){
  $("channel-title").textContent="IPTV Player";$("channel-subtitle").textContent="Load your own M3U or M3U8 playlist.";
  $("playlist-text").value="";safeStore("ashika.iptv.channels",[]);refreshGroups();renderChannels();$("iptv-status").textContent="Playlist cleared.";
 });
+function remoteFocusable(){
+ return Array.prototype.slice.call(document.querySelectorAll('button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter(function(el){
+  if(el.closest('[hidden]'))return false;
+  var style=window.getComputedStyle(el),rect=el.getBoundingClientRect();
+  return style.display!=="none"&&style.visibility!=="hidden"&&rect.width>0&&rect.height>0&&el.getAttribute("aria-hidden")!=="true";
+ });
+}
+function moveRemoteFocus(direction){
+ var items=remoteFocusable();if(!items.length)return;
+ var current=document.activeElement;
+ if(items.indexOf(current)<0){items[0].focus();return;}
+ var a=current.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2;
+ var candidates=items.filter(function(el){return el!==current;}).map(function(el){
+  var r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,dx=x-ax,dy=y-ay;
+  var primary=direction==="left"?-dx:direction==="right"?dx:direction==="up"?-dy:dy;
+  var secondary=direction==="left"||direction==="right"?Math.abs(dy):Math.abs(dx);
+  return {el:el,primary:primary,score:Math.max(0,primary)+secondary*2};
+ }).filter(function(x){return x.primary>2;}).sort(function(x,y){return x.score-y.score;});
+ if(candidates.length)candidates[0].el.focus();
+}
+function activeVideo(){return $("iptv-view").classList.contains("active")?video:episodeVideo;}
 document.addEventListener("keydown",function(event){
  var key=event.keyCode||event.which;
- if(key===461||key===27||event.key==="Escape"){event.preventDefault();back();return;}
- if(event.target&&(/INPUT|TEXTAREA|SELECT/.test(event.target.tagName)))return;
- if($("iptv-view").classList.contains("active")){
-  if(key===38){event.preventDefault();channelMove(-1);}
-  if(key===40){event.preventDefault();channelMove(1);}
- }else{
-  if(key===37&&selected>0){event.preventDefault();moveEpisode(-1);}
-  if(key===39&&selected>=0&&selected<episodes.length-1){event.preventDefault();moveEpisode(1);}
+ if(key===461||key===27||event.key==="Escape"||event.key==="Backspace"){event.preventDefault();back();return;}
+ if(key===415||key===19||key===179||event.key==="MediaPlayPause"){
+  event.preventDefault();var player=activeVideo();if(player.paused){var p=player.play();if(p&&p.catch)p.catch(function(){});}else player.pause();return;
  }
+ if(key===427){event.preventDefault();channelMove(-1);return;}
+ if(key===428){event.preventDefault();channelMove(1);return;}
+ if(key===37||key===38||key===39||key===40){
+  if(event.target&&(/INPUT|TEXTAREA/.test(event.target.tagName)))return;
+  event.preventDefault();moveRemoteFocus(key===37?"left":key===38?"up":key===39?"right":"down");return;
+ }
+ if(key===13&&event.target&&event.target.tagName==="VIDEO"){event.preventDefault();var v=event.target;if(v.paused){var play=v.play();if(play&&play.catch)play.catch(function(){});}else v.pause();}
 });
 episodeVideo.addEventListener("error",function(){if(selected>=0&&episodes[selected]&&episodes[selected].streamUrl)setStatus("HLS stream error or expired token. Press OPEN PLAYER PAGE to use the provider player.");});
 episodeVideo.addEventListener("playing",function(){if(selected>=0&&episodes[selected])setStatus("Playing: "+episodes[selected].title);});
