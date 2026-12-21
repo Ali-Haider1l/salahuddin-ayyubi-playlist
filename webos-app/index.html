@@ -1,13 +1,38 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#10151d"><title>Salahuddin Ayyubi</title><link rel="stylesheet" href="style.css"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#10151d"><title>Ashika Player</title><link rel="stylesheet" href="style.css"></head>
 <body>
-<header><div class="brand"><span class="mark">S</span><div><strong>SALAHUDDIN AYYUBI</strong><small>URDU DUBBED · EPISODE PLAYER</small></div></div><span id="count">30 EPISODES</span></header>
+<header><div class="brand"><span class="mark">A</span><div><strong>ASHIKA PLAYER</strong><small>IPTV · SERIES · LIVE STREAMING</small></div></div><span id="count">30 EPISODES</span></header>
+<nav class="top-tabs" aria-label="Player sections"><button class="tab active" id="tab-episodes">SERIES EPISODES</button><button class="tab" id="tab-iptv">IPTV PLAYER</button></nav>
 <main>
+<div id="episodes-view" class="view active">
 <section class="player-panel">
 <div class="player-head"><button id="back-list" class="control">← EPISODES</button><strong id="now-title">Select an episode</strong><button id="fullscreen" class="control">⛶ FULLSCREEN</button></div>
 <div id="player-wrap" class="player-wrap"><div id="placeholder"><div class="play-icon">▶</div><h2>Choose an episode</h2><p>Select an episode from the list to open its provider player.</p></div><iframe id="provider" title="Episode video player" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
 <div class="player-footer"><button id="previous" class="control" disabled>◀ PREVIOUS</button><button id="next" class="control" disabled>NEXT ▶</button><button id="open-provider" class="control" disabled>OPEN PLAYER PAGE ↗</button></div>
-<p class="notice">Playback is provided by the original video host. Use the host's own player controls for play, pause, seeking and volume. This app does not bypass provider sign-in, regional limits or DRM.</p><p id="status" role="status"></p>
+<p class="notice">Series episodes open the original provider player. Its own controls handle playback and seeking.</p><p id="status" role="status"></p>
 </section>
 <aside class="episodes-panel"><div class="list-head"><h2>Episodes</h2><input id="search" type="search" placeholder="Search episode…"></div><div id="episodes" class="episodes"></div></aside>
-</main><script src="app.js"></script></body></html>
+</div>
+<section id="iptv-view" class="view iptv-view">
+<aside class="iptv-sidebar">
+<div class="iptv-title"><h2>IPTV Channels</h2><span id="channel-count">0 CHANNELS</span></div>
+<input id="channel-search" type="search" placeholder="Search channels…" aria-label="Search channels">
+<select id="group-filter" aria-label="Filter by group"><option value="">All groups</option></select>
+<div class="channel-actions"><button id="show-all" class="control selected">ALL</button><button id="show-favs" class="control">★ FAVOURITES</button></div>
+<div id="channel-list" class="channel-list"><p class="empty">Import an M3U playlist to start watching.</p></div>
+</aside>
+<section class="iptv-main">
+<div class="iptv-player-head"><div><strong id="channel-title">IPTV Player</strong><p id="channel-subtitle">Load your own M3U or M3U8 playlist.</p></div><button id="iptv-fullscreen" class="control">⛶ FULLSCREEN</button></div>
+<div id="iptv-player-wrap" class="iptv-player-wrap"><video id="iptv-video" controls playsinline preload="none"></video><div id="iptv-placeholder"><div class="play-icon">▶</div><h2>Ready for live TV</h2><p>Select a channel or import a playlist. HLS (.m3u8) is recommended for LG webOS.</p></div></div>
+<div id="iptv-status" role="status">No playlist loaded.</div>
+<div class="playlist-tools">
+<div class="tool-row"><input id="playlist-url" type="url" placeholder="https://example.com/playlist.m3u" aria-label="M3U playlist URL"><button id="load-url" class="control">LOAD URL</button></div>
+<textarea id="playlist-text" rows="4" placeholder="Paste M3U playlist text here…"></textarea>
+<div class="tool-row"><button id="import-m3u" class="control primary">IMPORT M3U</button><button id="save-m3u" class="control">SAVE PLAYLIST</button><button id="clear-m3u" class="control">CLEAR</button></div>
+<p class="notice">Supports direct HLS (.m3u8) streams and compatible MP4 URLs. MPEG-TS (.ts), raw UDP and provider webpage URLs are not direct playable streams on this player. Some playlist URLs may block browser requests (CORS); paste the M3U text instead.</p>
+</div>
+</section>
+</section>
+</main>
+<script src="iptv-core.js"></script><script src="app.js"></script>
+</body></html>
