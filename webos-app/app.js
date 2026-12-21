@@ -2,7 +2,7 @@
 "use strict";
 var episodes=[],selected=-1,channels=[],selectedChannel=-1,favorites={},showFavorites=false;
 var $=function(id){return document.getElementById(id);};
-var frame=$("provider"),wrap=$("player-wrap"),status=$("status"),video=$("iptv-video"),iptvWrap=$("iptv-player-wrap");
+var frame=$("provider"),wrap=$("player-wrap"),status=$("status"),episodeVideo=$("episode-video"),video=$("iptv-video"),iptvWrap=$("iptv-player-wrap");
 function setStatus(message){status.textContent=message||"";}
 function safeStore(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch(e){}}
 function readStore(key,fallback){try{var value=localStorage.getItem(key);return value?JSON.parse(value):fallback;}catch(e){return fallback;}}
@@ -27,8 +27,16 @@ function playEpisode(index){
  selected=index;var ep=episodes[index];$("now-title").textContent=ep.title;
  $("previous").disabled=index===0;$("next").disabled=index===episodes.length-1;$("open-provider").disabled=false;
  $("open-provider").onclick=function(){window.open(ep.providerUrl,"_blank");};
- frame.src=ep.providerUrl;wrap.classList.add("active");
- setStatus("Opened provider player for "+ep.title+". If embedding is blocked, open the player page.");
+ frame.src="about:blank";episodeVideo.pause();episodeVideo.removeAttribute("src");episodeVideo.load();
+ if(ep.streamUrl){
+  wrap.classList.add("active","hls-active");episodeVideo.src=ep.streamUrl;episodeVideo.load();
+  setStatus("Loading direct HLS stream for "+ep.title+"…");
+  try{var result=episodeVideo.play();if(result&&result.catch)result.catch(function(){setStatus("HLS autoplay was blocked or the stream expired. Press Play or open the provider page.");});}
+  catch(e){setStatus("HLS playback could not start. Open the provider page.");}
+ }else{
+  wrap.classList.remove("hls-active");frame.src=ep.providerUrl;wrap.classList.add("active");
+  setStatus("Opened provider player for "+ep.title+".");
+ }
  renderEpisodes($("search").value);
 }
 function moveEpisode(delta){var next=selected+delta;if(next>=0&&next<episodes.length)playEpisode(next);}
@@ -42,7 +50,7 @@ function back(){
  if(wrap.classList.contains("fullscreen")){wrap.classList.remove("fullscreen");return;}
  if(iptvWrap.classList.contains("fullscreen")){iptvWrap.classList.remove("fullscreen");return;}
  if($("iptv-view").classList.contains("active")){showView("episodes");return;}
- if(wrap.classList.contains("active")){frame.src="about:blank";wrap.classList.remove("active");selected=-1;$("now-title").textContent="Select an episode";$("previous").disabled=true;$("next").disabled=true;$("open-provider").disabled=true;renderEpisodes($("search").value);return;}
+ if(wrap.classList.contains("active")){frame.src="about:blank";episodeVideo.pause();episodeVideo.removeAttribute("src");episodeVideo.load();wrap.classList.remove("active","hls-active");selected=-1;$("now-title").textContent="Select an episode";$("previous").disabled=true;$("next").disabled=true;$("open-provider").disabled=true;renderEpisodes($("search").value);return;}
  if(window.webOS&&window.webOS.platformBack)window.webOS.platformBack();
  else if(window.history.length>1)window.history.back();
 }
@@ -141,6 +149,9 @@ document.addEventListener("keydown",function(event){
   if(key===39&&selected>=0&&selected<episodes.length-1){event.preventDefault();moveEpisode(1);}
  }
 });
+episodeVideo.addEventListener("error",function(){if(selected>=0&&episodes[selected]&&episodes[selected].streamUrl)setStatus("HLS stream error or expired token. Press OPEN PLAYER PAGE to use the provider player.");});
+episodeVideo.addEventListener("playing",function(){if(selected>=0&&episodes[selected])setStatus("Playing: "+episodes[selected].title);});
+episodeVideo.addEventListener("waiting",function(){if(selected>=0&&episodes[selected])setStatus("Buffering "+episodes[selected].title+"…");});
 document.addEventListener("fullscreenchange",function(){if(!document.fullscreenElement){wrap.classList.remove("fullscreen");iptvWrap.classList.remove("fullscreen");}});
 fetch("episodes.json").then(function(response){if(!response.ok)throw new Error("HTTP "+response.status);return response.json();}).then(function(data){
  if(!Array.isArray(data)||data.length!==30)throw new Error("Episode list must contain 30 entries");
